@@ -9,17 +9,28 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
-    strategy:
-      matrix:
-        python: ['3.11', '3.12', '3.13', '3.14']
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: haskell-actions/setup@v2
+        id: haskell
         with:
-          python-version: ${{ matrix.python }}
-      - run: python -m unittest discover tests
-      - run: shellcheck yt-skip install.sh
+          ghc-version: '9.6.6'
+          cabal-version: '3.10.3.0'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ${{ steps.haskell.outputs.cabal-store }}
+            dist-newstyle
+          key: ${{ runner.os }}-${{ hashFiles('yt-skip.cabal', 'cabal.project') }}
+          restore-keys: ${{ runner.os }}-
+      - run: cabal build all --enable-tests
+      - run: cabal test all --enable-tests --test-show-details=direct
+      - run: shellcheck yt-skip install.sh scripts/build-release.sh

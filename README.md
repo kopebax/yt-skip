@@ -4,8 +4,7 @@
 
 [![CI](https://github.com/kopebax/yt-skip/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kopebax/yt-skip/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/github/license/kopebax/yt-skip?color=blue)](LICENSE)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776ab?logo=python&logoColor=white)](#requirements)
-[![Dependencies: none](https://img.shields.io/badge/pip%20dependencies-none-2ea44f)](#requirements)
+[![Haskell](https://img.shields.io/badge/Haskell-GHC%209.6-5e5086?logo=haskell&logoColor=white)](#development)
 [![Platform: Linux](https://img.shields.io/badge/platform-Linux-555?logo=linux&logoColor=white)](#installation)
 [![Android TV over ADB](https://img.shields.io/badge/Android%20TV-ADB-3ddc84?logo=android&logoColor=white)](#how-it-works)
 
@@ -26,8 +25,7 @@ Labels in other languages have different widths, so the buttons may sit elsewher
 
 ## Requirements
 
-- Linux with systemd
-- Python 3.11 or newer, standard library only
+- Linux with systemd, x86_64 for the ready-made program (other machines can [build it](#development))
 - `adb` (Arch: `android-tools`, Debian/Ubuntu: `adb`)
 - a TV with ADB debugging over the network enabled
 
@@ -42,7 +40,7 @@ adb connect 192.0.2.10:5555     # choose "Always allow" on the TV
 ./install.sh 192.0.2.10
 ```
 
-`install.sh` uses `sudo` to write `/etc/systemd/system/yt-skip.service` and `/etc/default/yt-skip`, then starts the service. The service runs from the cloned directory, so keep it in place.
+`install.sh` downloads the latest release into `bin/` (unless `bin/yt-skip` is already there) and uses `sudo` to write `/etc/systemd/system/yt-skip.service` and `/etc/default/yt-skip`, then starts the service. The service runs from the cloned directory, so keep it in place.
 
 To change the TV address, edit `TV=` in `/etc/default/yt-skip` and restart the service.
 
@@ -64,7 +62,7 @@ A dry run only logs what it recognises. It never presses a button or changes the
 
 ```bash
 ./yt-skip stop
-./yt_skip.py --tv 192.0.2.10 --dry
+bin/yt-skip --tv 192.0.2.10 --dry
 ```
 
 ## How it works
@@ -98,16 +96,16 @@ Continuous screen capture makes the TV drop video frames, so yt-skip mostly just
 
 ## Calibration
 
-All positions, colour thresholds and timings are constants at the top of [`yt_skip.py`](yt_skip.py). The most useful ones:
+Positions and colour thresholds are constants in [`src/YtSkip/Vision.hs`](src/YtSkip/Vision.hs), timings in [`src/YtSkip/Skipper.hs`](src/YtSkip/Skipper.hs) and the ad volume in [`src/YtSkip/Sound.hs`](src/YtSkip/Sound.hs). Rebuild after a change. The most useful ones:
 
 | Constant | Meaning |
 | --- | --- |
-| `BTNS` | horizontal range of each button, at half resolution |
-| `RING` | bounds of the countdown ring, at half resolution |
-| `SHIFTS` | horizontal offsets of the controls to check |
-| `AD_VOLUME` | volume during ads |
-| `MAX_PRESSES` | OK presses per ad |
-| `MAX_BLIND`, `MAX_AD` | time limits for giving up on an ad |
+| `buttons` | horizontal range of each button, at half resolution |
+| `ring` | bounds of the countdown ring, at half resolution |
+| `shifts` | horizontal offsets of the controls to check |
+| `adVolume` | volume during ads |
+| `maxPresses` | OK presses per ad |
+| `maxBlind`, `maxAd` | time limits for giving up on an ad |
 
 Captures of suspected ads help to find the right values. The service keeps them in `/var/lib/yt-skip/frames`: the last 60 strips (`.ppm`) and the last 10 full screens (`.png`) of ads whose controls were not found. A dry run started by hand uses `~/.local/state/yt-skip` instead.
 
@@ -134,11 +132,20 @@ ADB gives full control over the TV. Enable network debugging only on a network y
 
 ## Development
 
+yt-skip is written in Haskell. Build it with GHC 9.6 and cabal 3.10 (for example from [GHCup](https://www.haskell.org/ghcup/)):
+
+```bash
+cabal build
+cabal install --installdir=bin --install-method=copy --overwrite-policy=always   # into bin/, where the service looks
+```
+
 The tests need neither a TV nor `adb`:
 
 ```bash
-python3 -m unittest discover tests
+cabal test
 ```
+
+`scripts/build-release.sh` builds the release archive in Docker.
 
 ## Disclaimer
 

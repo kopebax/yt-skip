@@ -1,0 +1,74 @@
+cabal-version:      3.0
+name:               yt-skip
+version:            1.0.0
+synopsis:           Presses Skip on YouTube ads on Android TV over ADB
+description:
+  Listens to the TV's logcat, takes a few cropped screenshots when the YouTube
+  player switches, presses OK when the Skip or Next button shows up, turns ads
+  down while they last and records viewing statistics in SQLite.
+category:           Home Automation
+license:            MIT
+license-file:       LICENSE
+author:             kopebax
+build-type:         Simple
+tested-with:        GHC ==9.6.6
+extra-doc-files:    README.md
+
+common shared
+  default-language:   GHC2021
+  default-extensions: LambdaCase, MultiWayIf
+  ghc-options:        -Wall -Wcompat -Wincomplete-uni-patterns -Wincomplete-record-updates
+
+library
+  import:          shared
+  hs-source-dirs:  src
+  exposed-modules:
+    YtSkip.Log
+    YtSkip.Skipper
+    YtSkip.Sound
+    YtSkip.Stats
+    YtSkip.Tv
+    YtSkip.Vision
+  build-depends:
+    , array          >=0.5 && <0.6
+    , base           >=4.18 && <5
+    , bytestring     >=0.11 && <0.13
+    , direct-sqlite  ^>=2.3.29
+    , directory      ^>=1.3
+    , filepath       >=1.4 && <1.6
+    , process        ^>=1.6
+    , stm            ^>=2.5
+    , text           >=2.0 && <2.2
+    , time           >=1.12 && <1.15
+
+executable yt-skip
+  import:         shared
+  hs-source-dirs: app
+  main-is:        Main.hs
+  ghc-options:    -threaded -rtsopts=ignoreAll
+  build-depends:
+    , base
+    , directory
+    , filepath
+    , optparse-applicative  >=0.18 && <0.20
+    , stm
+    , unix                  ^>=2.8
+    , yt-skip
+
+test-suite spec
+  import:         shared
+  type:           exitcode-stdio-1.0
+  hs-source-dirs: test
+  main-is:        Main.hs
+  ghc-options:    -threaded
+  build-depends:
+    , base
+    , bytestring
+    , direct-sqlite
+    , directory
+    , filepath
+    , stm
+    , tasty        >=1.4 && <1.6
+    , tasty-hunit  ^>=0.10
+    , text
+    , yt-skip
