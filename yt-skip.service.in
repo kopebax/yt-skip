@@ -1,0 +1,32 @@
+[Unit]
+Description=YouTube TV ad skipper (Android TV over ADB)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=exec
+# this user owns the ADB key accepted on the TV (~/.android/adbkey)
+User=@USER@
+# TV=host:port
+EnvironmentFile=/etc/default/yt-skip
+ExecStart=@DIR@/yt_skip.py
+# only the script gets SIGTERM: it still needs adb to restore the sound
+KillMode=mixed
+TimeoutStopSec=30
+StateDirectory=yt-skip
+Restart=always
+RestartSec=10
+Nice=10
+MemoryMax=256M
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

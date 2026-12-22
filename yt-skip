@@ -1,0 +1,8 @@
+#!/bin/bash
+# Control of the YouTube TV ad skipper service.
+case "$1" in
+  start|stop|restart) sudo systemctl "$1" yt-skip && systemctl is-active yt-skip ;;
+  status) systemctl --no-pager -n 0 status yt-skip; sudo journalctl -u yt-skip -n 5 --no-pager -o cat ;;
+  log) sudo journalctl -u yt-skip -n 30 -f -o cat ;;
+  *) echo "Usage: $0 start | stop | restart | status | log"; exit 1 ;;
+esac
